@@ -176,9 +176,11 @@ class AgentTeamService(BuiltinAgentTaskService):
     def wait_for_child(self, child_id: UUID) -> None:
         deadline = time.monotonic() + float(self.app.config.get("AGENT_TEAM_STAGE_TIMEOUT_SECONDS", 3600))
         while time.monotonic() < deadline:
-            db.session.expire_all()
-            child = db.session.get(Task, child_id)
-            if child is None or child.status in {"SUCCEEDED", "FAILED", "CANCELED", "WAITING_INPUT"}:
+            status = db.session.scalar(select(Task.status).where(Task.id == child_id))
+            # The parent and child have already been saved before this wait.
+            # End the read transaction without detaching their ORM objects.
+            db.session.commit()
+            if status is None or status in {"SUCCEEDED", "FAILED", "CANCELED", "WAITING_INPUT"}:
                 return
             time.sleep(0.5)
         child = db.session.get(Task, child_id)

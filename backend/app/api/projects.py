@@ -5,6 +5,7 @@ from uuid import UUID
 
 from flask import Blueprint, g, request
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import defer
 
 from ..extensions import db
 from ..models import (
@@ -128,6 +129,7 @@ def project_workspace(project_id: UUID):
     project, role = access
     documents = db.session.scalars(
         select(ProjectDocument)
+        .options(defer(ProjectDocument.content), defer(ProjectDocument.content_json))
         .where(ProjectDocument.project_id == project_id, ProjectDocument.status == "ACTIVE")
         .order_by(ProjectDocument.updated_at.desc())
     ).all()
@@ -137,7 +139,9 @@ def project_workspace(project_id: UUID):
         .order_by(Conversation.updated_at.desc())
     ).all()
     tasks = db.session.scalars(
-        select(Task).where(Task.project_id == project_id).order_by(Task.created_at.desc()).limit(12)
+        select(Task)
+        .options(defer(Task.output_json), defer(Task.trace_summary))
+        .where(Task.project_id == project_id).order_by(Task.created_at.desc()).limit(12)
     ).all()
     artifacts = db.session.scalars(
         select(Artifact)
@@ -162,6 +166,7 @@ def list_documents(project_id: UUID):
         return project_not_found()
     items = db.session.scalars(
         select(ProjectDocument)
+        .options(defer(ProjectDocument.content), defer(ProjectDocument.content_json))
         .where(ProjectDocument.project_id == project_id, ProjectDocument.status == "ACTIVE")
         .order_by(ProjectDocument.updated_at.desc())
     ).all()

@@ -449,7 +449,7 @@ def parse_translation_stdout(stdout: str) -> dict[str, Any]:
         if marker != "{":
             continue
         try:
-            payload, _ = decoder.raw_decode(stdout[start:])
+            payload, _ = decoder.raw_decode(stdout, start)
         except json.JSONDecodeError:
             continue
         if isinstance(payload, dict) and isinstance(payload.get("outputs"), dict):

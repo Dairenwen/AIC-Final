@@ -318,7 +318,10 @@ def task_events(task_id: str):
     task = find_task(task_id)
     if task is None:
         return error("任务不存在", code="TASK_NOT_FOUND", status=404)
-    last_sequence = max(int(request.headers.get("Last-Event-ID", "0") or 0), 0)
+    try:
+        last_sequence = max(int(request.headers.get("Last-Event-ID", "0") or 0), 0)
+    except ValueError:
+        last_sequence = 0
     stream_task_id = task.id
 
     @stream_with_context
@@ -330,7 +333,11 @@ def task_events(task_id: str):
                 select(TaskEvent)
                 .where(TaskEvent.task_id == stream_task_id, TaskEvent.sequence > last_sequence)
                 .order_by(TaskEvent.sequence)
+                .limit(200)
             ).all()
+            # Materialize a bounded batch, then release the connection before
+            # yielding: a slow browser must not hold a database transaction.
+            db.session.remove()
             for event in events:
                 last_sequence = event.sequence
                 payload = {"sequence": event.sequence, "type": event.event_type, **event.payload}
@@ -339,15 +346,14 @@ def task_events(task_id: str):
                     f"event: {event.event_type}\n"
                     f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
                 )
-            db.session.expire_all()
-            current = db.session.get(Task, stream_task_id)
-            if current is None or current.status in STREAM_END_STATES:
+            status = db.session.scalar(select(Task.status).where(Task.id == stream_task_id))
+            db.session.remove()
+            if status is None or status in STREAM_END_STATES:
                 idle_after_terminal = idle_after_terminal + 1 if not events else 0
                 if idle_after_terminal >= 2:
                     break
             # Hand the connection back to the pool while waiting; a long task
             # must not pin one of the few pooled connections per open browser tab.
-            db.session.remove()
             time.sleep(0.25)
 
     return Response(

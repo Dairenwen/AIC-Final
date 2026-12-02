@@ -40,7 +40,7 @@ def test_task_lookup_is_isolated_by_owner(monkeypatch):
     app = create_app({"TESTING": True})
     owner_id = uuid4()
     other_user_id = uuid4()
-    task = SimpleNamespace(user_id=owner_id)
+    task = SimpleNamespace(user_id=owner_id, status="SUCCEEDED", trace_summary={})
 
     with app.test_request_context():
         monkeypatch.setattr(db.session, "get", lambda _model, _task_id: task)

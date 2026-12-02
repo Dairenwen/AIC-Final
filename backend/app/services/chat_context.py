@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 
 from flask import current_app
 from sqlalchemy import select
+from sqlalchemy.orm import defer
 
 from ..extensions import db
 from ..models import Project, ProjectDocument, Task
@@ -202,7 +203,9 @@ def project_context(project: Project) -> str:
         lines.append(f"项目说明：{project.description.strip()}")
 
     tasks = db.session.scalars(
-        select(Task).where(Task.project_id == project.id).order_by(Task.created_at.desc()).limit(8)
+        select(Task)
+        .options(defer(Task.output_json), defer(Task.trace_summary))
+        .where(Task.project_id == project.id).order_by(Task.created_at.desc()).limit(8)
     ).all()
     if tasks:
         lines.append("最近的智能体任务：")

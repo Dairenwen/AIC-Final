@@ -34,7 +34,13 @@ class FormulaRecognitionService:
         with self._status_lock:
             if self._status_cache is not None and monotonic() - self._status_cache_at < cache_seconds:
                 return dict(self._status_cache)
+            # Importing the CPU inference stack is expensive. Concurrent page
+            # loads share this probe instead of starting several torch processes.
+            self._status_cache = self._probe_status()
+            self._status_cache_at = monotonic()
+            return dict(self._status_cache)
 
+    def _probe_status(self) -> dict[str, object]:
         root = Path(self.app.config["FORMULA_RECOGNITION_ROOT"])
         python = Path(self.app.config["FORMULA_RECOGNITION_PYTHON"])
         script = root / "recognize.py"
@@ -96,10 +102,7 @@ class FormulaRecognitionService:
             "python": str(python),
             "dependencyDetail": dependency_detail,
         }
-        with self._status_lock:
-            self._status_cache = result
-            self._status_cache_at = monotonic()
-        return dict(result)
+        return result
 
     def recognize(self, image_path: Path) -> dict[str, object]:
         status = self.status()

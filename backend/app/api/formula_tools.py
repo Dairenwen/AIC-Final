@@ -8,6 +8,7 @@ from uuid import uuid4
 from flask import Blueprint, current_app, g, request
 from PIL import Image, UnidentifiedImageError
 
+from ..extensions import db
 from ..tools.formula_recognition import (
     FormulaRecognitionFailed,
     FormulaRecognitionNotReady,
@@ -28,6 +29,7 @@ IMAGE_FORMAT_SUFFIXES = {
 
 @bp.get("/tools/formula-to-latex/status")
 def formula_runtime_status():
+    db.session.remove()
     return ok(_service().status())
 
 
@@ -53,6 +55,8 @@ def recognize_formula():
     user_dir.mkdir(parents=True, exist_ok=True)
     image_path = user_dir / f"{uuid4()}{suffix}"
     image_path.write_bytes(content)
+    # Authentication is complete and inference only needs the saved image.
+    db.session.remove()
     try:
         result = _service().recognize(image_path)
     except FormulaRecognitionNotReady as exc:

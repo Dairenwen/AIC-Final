@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import heapq
 import json
 import re
 from collections import Counter
@@ -211,7 +212,8 @@ class PersonalAcademicRagService:
         # database; everything else from the knowledge-base runtime.
         load_personal = getattr(self.repository, "load_personal_chunks", None)
         personal, personal_vectors = load_personal(user_id) if load_personal else ([], dict())
-        personal = [chunk for chunk in personal if chunk.document_id in effective_ids]
+        effective_id_set = set(effective_ids)
+        personal = [chunk for chunk in personal if chunk.document_id in effective_id_set]
         platform_ids = [item for item in effective_ids if not item.startswith("personal:")]
         chunks = [*self.repository.load_chunks(platform_ids), *personal]
         evidence_chunks, warnings, stages = self._retrieve(
@@ -390,15 +392,18 @@ def _lexical_rank(
     query_counts = Counter(_tokens(question))
     if not query_counts:
         return []
+    query_total = max(sum(query_counts.values()), 1)
     ranked: list[tuple[RetrievedChunk, float]] = []
     for chunk in chunks:
         haystack = Counter(_tokens(f"{chunk.title} {chunk.section_path} {chunk.text}"))
         score = sum(min(count, haystack.get(token, 0)) for token, count in query_counts.items())
         if score:
-            normalized = score / max(sum(query_counts.values()), 1)
+            normalized = score / query_total
             ranked.append((chunk, normalized))
-    ranked.sort(key=lambda item: (-item[1], item[0].document_id, item[0].chunk_id))
-    return ranked[:limit]
+    order = lambda item: (-item[1], item[0].document_id, item[0].chunk_id)
+    if limit < 0:
+        return sorted(ranked, key=order)[:limit]
+    return heapq.nsmallest(limit, ranked, key=order)
 
 
 def _rrf(
