@@ -37,7 +37,7 @@ backend/knowledge_base_runtime/infrastructure/file-storage/data/uploads/
 Thumbs.db
 
 # 答辩材料和项目交付资料仅保留在本地
-/答辩/
+/答辩/~$*
 /AIC-2026-10829834-AI+学科交叉-智研——学科垂类科研智能平台/
 
 # 部署手册原件含服务器/面板凭据，仅保留在本地，不入库（脱敏版见 docs/）
@@ -52,3 +52,10 @@ backend/app/tools/formula_recognition/runtime/.venv/
 *.egg-info/
 *.tar.gz
 *.sql
+
+# 可迁移运行配置、数据与发布归档
+/releases/
+/state/
+/migration/
+*.enc
+*.dump

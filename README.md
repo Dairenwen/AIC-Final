@@ -12,9 +12,15 @@ AIC 国赛决赛项目仓库。「智研」是面向科研人员的一站式助�
 | `frontend/` | Vue 3 + TypeScript + Vite 前端 |
 | `scripts/` | 本机统一启动与可视化检查脚本 |
 | `docs/` | 项目文档（部署说明、答辩准备等） |
-| `competitions/huawei-ict/` | 为华为 ICT 创新赛所做的改动与材料归档，**与主干分开，不参与线上部署**，详见其 [README](competitions/huawei-ict/README.md) |
+| `答辩/` | 作品方案、答辩幻灯片与演示视频（视频通过 Git LFS 保存） |
 
 主干代码以服务器上实际运行的部署版本为基线。服务器部署版自带的说明原文保留在 [docs/README-服务器部署版原文.md](docs/README-服务器部署版原文.md)。
+
+## 一键部署与迁移
+
+在全新的 Ubuntu 24.04 x86_64 上运行 `sudo bash deploy.sh install`，首次向导保存 API 配置，后续使用 `./deploy.sh start`。
+
+完整步骤、加密数据迁移和发布打包见 [一键部署与迁移](docs/deployment/一键部署与迁移.md)。
 
 ## 本机运行
 
@@ -34,3 +40,5 @@ npm ci && npm run dev
 ## 不入库的内容
 
 密钥与 `.env`、服务器与面板凭据、数据库备份、用户上传与生成产物、模型权重、虚拟环境和构建产物都不进入 Git，规则见 `.gitignore`。
+
+获取演示视频请安装 Git LFS，并运行 `git lfs pull`。
