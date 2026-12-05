@@ -3,13 +3,21 @@
 set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 if [[ $EUID != 0 ]]; then exec sudo bash "$0" "$@"; fi
+# A completed installation starts directly; API settings stay in backend/.env.
+if [[ ${1:-} == --start-if-installed && -f "$ROOT/state/install-complete" ]]; then
+  exec systemctl start zhiyan.service
+fi
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 && $(uname -m) == x86_64 ]] || {
   echo '此安装脚本适用于 Ubuntu 24.04 x86_64。'; exit 1;
 }
 # Standard paths keep service configuration and external runtimes portable.
-[[ $ROOT != *' '* && $ROOT != *$'\n'* ]] || { echo '请解压到 /opt/zhiyan 这样的路径。'; exit 1; }
+[[ $ROOT != *' '* && $ROOT != *$'\n'* ]] || { echo '请克隆到 /opt/zhiyan 这样的路径。'; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
+# Wheels are installed into their runtime environments instead of a second
+# download cache. uv's executable environment cache is retained separately.
+export PIP_NO_CACHE_DIR=1
+export PIP_DISABLE_PIP_VERSION_CHECK=1
 apt-get update
 apt-get install -y ca-certificates curl gnupg openssl xz-utils python3.12-venv python3.12-dev \
   build-essential pkg-config libpq-dev nginx fonts-noto-cjk fontconfig libgl1 libglib2.0-0 \
@@ -71,17 +79,19 @@ python3.12 -m venv "$FORMULA/.venv"
 "$FORMULA/.venv/bin/python" "$ROOT/scripts/deploy/install_formula_model.py" --root "$ROOT"
 chown -R zhiyan:zhiyan "$FORMULA"
 
-# Release archives already contain the verified dist; Git checkouts build it once.
-if [[ ! -f "$ROOT/frontend/dist/index.html" ]]; then
-  NODE_VERSION=22.17.1
-  NODE_ARCHIVE="node-v$NODE_VERSION-linux-x64.tar.xz"
+# Build the frontend from the checkout on an explicit installation/update.
+# Reuse the small Node toolchain, then remove its one downloaded archive.
+NODE_VERSION=22.17.1
+NODE_ARCHIVE="node-v$NODE_VERSION-linux-x64.tar.xz"
+if [[ ! -x "$ROOT/state/node-v$NODE_VERSION-linux-x64/bin/node" ]]; then
   curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/$NODE_ARCHIVE" -o "$ROOT/state/$NODE_ARCHIVE"
   curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt" -o "$ROOT/state/node-SHASUMS256.txt"
   (cd "$ROOT/state" && grep " $NODE_ARCHIVE\$" node-SHASUMS256.txt | sha256sum --check -)
   tar -xJf "$ROOT/state/$NODE_ARCHIVE" -C "$ROOT/state"
-  export PATH="$ROOT/state/node-v$NODE_VERSION-linux-x64/bin:$PATH"
-  (cd "$ROOT/frontend" && npm ci && npm run build)
+  unlink "$ROOT/state/$NODE_ARCHIVE"
 fi
+export PATH="$ROOT/state/node-v$NODE_VERSION-linux-x64/bin:$PATH"
+(cd "$ROOT/frontend" && npm ci --no-audit --no-fund && npm run build)
 chmod -R a+rX "$ROOT/frontend/dist"
 "$PYTHON" "$ROOT/scripts/deploy/bootstrap.py" --root "$ROOT" render
 install -m 644 "$ROOT/state/zhiyan.service" /etc/systemd/system/zhiyan.service
@@ -102,4 +112,5 @@ if [[ $PUBLIC_URL == https://* ]]; then
   certbot --nginx -d "$HOST" --non-interactive --agree-tos --register-unsafely-without-email --redirect
 fi
 "$PYTHON" "$ROOT/scripts/deploy/doctor.py" --root "$ROOT" --wait 90
+date -u +%FT%TZ > "$ROOT/state/install-complete"
 printf '部署完成：%s\n后续启动：./deploy.sh start\n' "$PUBLIC_URL"

@@ -18,6 +18,15 @@ spec.loader.exec_module(configure)
 
 
 class ConfigurationTest(unittest.TestCase):
+    def test_fresh_checkout_contains_database_initialization_assets(self):
+        root = SCRIPT.parents[2]
+        schema = (root / "scripts/deploy/schema.sql").read_text()
+        catalog = json.loads((root / "scripts/deploy/catalog.json").read_text())
+        self.assertIn("CREATE SCHEMA zhiyan", schema)
+        self.assertIn("CREATE SCHEMA knowledge_base", schema)
+        self.assertEqual(len(catalog["agents"]), 11)
+        self.assertEqual(len(catalog["tools"]), 5)
+
     def test_first_install_collects_api_keys_and_generates_private_configuration(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

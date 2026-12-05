@@ -1,0 +1,54 @@
+name: Deployment checks and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GIT_LFS_SKIP_SMUDGE: '1'
+  PIP_NO_CACHE_DIR: '1'
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check deployment script syntax
+        run: |
+          bash -n deploy.sh scripts/deploy/install.sh
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          for path in Path('scripts/deploy').glob('*.py'):
+              ast.parse(path.read_text(), str(path))
+          PY
+      - name: Check first setup and PDF-to-PPT flow
+        run: |
+          python -m pip install pytest pymupdf python-pptx
+          python -m pytest -q -o addopts='' -p no:cacheprovider backend/tests/test_deploy_configuration.py backend/tests/test_literature_ppt_runtime.py
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Publish installation instructions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME · Git clone 一键部署" --notes-file docs/deployment/Release.md

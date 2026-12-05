@@ -16,11 +16,21 @@ AIC 国赛决赛项目仓库。「智研」是面向科研人员的一站式助�
 
 主干代码以服务器上实际运行的部署版本为基线。服务器部署版自带的说明原文保留在 [docs/README-服务器部署版原文.md](docs/README-服务器部署版原文.md)。
 
-## 一键部署与迁移
+## Git clone 后一键运行
 
-在全新的 Ubuntu 24.04 x86_64 上运行 `sudo bash deploy.sh install`，首次向导保存 API 配置，后续使用 `./deploy.sh start`。
+适用环境：全新的 Ubuntu 24.04 x86_64，建议 4 核、8 GB 内存。
 
-完整步骤、加密数据迁移和发布打包见 [一键部署与迁移](docs/deployment/一键部署与迁移.md)。
+```bash
+sudo env GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/Dairenwen/AIC-Final.git /opt/zhiyan
+cd /opt/zhiyan
+sudo bash deploy.sh
+```
+
+首次执行会安装依赖、构建前端并提示填写 API Key 和管理员信息；再次执行同一命令直接启动服务。机器重启时由 systemd 自动启动。
+
+`GIT_LFS_SKIP_SMUDGE=1` 用于按需下载演示视频，适合运行服务器。需要查看视频时运行 `git lfs pull`。
+
+配置修改、状态查看和数据迁移见 [部署说明](docs/deployment/一键部署与迁移.md)。
 
 ## 本机运行
 

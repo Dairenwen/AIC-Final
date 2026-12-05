@@ -59,3 +59,6 @@ backend/app/tools/formula_recognition/runtime/.venv/
 /migration/
 *.enc
 *.dump
+
+# Curated empty-database schema is part of clone-based installation.
+!/scripts/deploy/schema.sql
