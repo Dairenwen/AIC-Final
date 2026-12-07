@@ -24,7 +24,9 @@ class LiteraturePptService(BuiltinAgentTaskService):
         if task is None:
             return
         runtime_root = Path(self.app.config["LITERATURE_PPT_RUNTIME_ROOT"]).resolve()
-        python = Path(self.app.config["LITERATURE_PPT_PYTHON"]).resolve()
+        # Preserve the venv interpreter symlink so installed PPT dependencies
+        # remain available in the parser and builder subprocesses.
+        python = Path(self.app.config["LITERATURE_PPT_PYTHON"]).absolute()
         parser = runtime_root / "document_parser.py"
         builder = runtime_root / "ppt_builder.py"
         source_path = Path(str((task.input_json or {}).get("source_path") or "")).resolve()

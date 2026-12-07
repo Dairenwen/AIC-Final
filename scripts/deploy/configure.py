@@ -81,6 +81,7 @@ def deployment_paths(root: Path) -> dict[str, str]:
         "OPENBLAS_NUM_THREADS": "1",
         **{key: str(backend / "uploads" / directory) for key, directory in {
             "PAPER_UPLOAD_DIR": "papers", "PERSONAL_KB_UPLOAD_DIR": "personal-knowledge",
+            "CHAT_ATTACHMENT_DIR": "chat-attachments",
             "COMPLIANCE_UPLOAD_DIR": "compliance", "TRANSLATION_UPLOAD_DIR": "translations",
             "PATENT_UPLOAD_DIR": "patents", "FIGURE_UPLOAD_DIR": "figures",
             "FORMULA_UPLOAD_DIR": "formulas", "LITERATURE_PPT_UPLOAD_DIR": "literature-ppt",

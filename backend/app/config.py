@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 
@@ -110,15 +111,15 @@ class Config:
     LITERATURE_PPT_RUNTIME_ROOT = Path(
         os.getenv(
             "LITERATURE_PPT_RUNTIME_ROOT",
-            BASE_DIR.parents[2] / "小组传输文件" / "戴rw" / "literature_ppt_tools",
+            BASE_DIR / "runtimes" / "literature-ppt",
         )
     ).resolve()
     LITERATURE_PPT_PYTHON = Path(
         os.getenv(
             "LITERATURE_PPT_PYTHON",
-            LITERATURE_PPT_RUNTIME_ROOT / ".venv-windows" / "Scripts" / "python.exe",
+            sys.executable,
         )
-    ).resolve()
+    ).absolute()
     LITERATURE_PPT_UPLOAD_DIR = Path(
         os.getenv("LITERATURE_PPT_UPLOAD_DIR", BASE_DIR / "uploads" / "literature-ppt")
     ).resolve()

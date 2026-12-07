@@ -64,10 +64,8 @@ chmod 755 "$ROOT" "$ROOT/frontend"
 # Install browser binaries as the same user who executes patent searches.
 "$PYTHON" -m playwright install-deps chromium
 sudo -u zhiyan env PLAYWRIGHT_BROWSERS_PATH="$ROOT/state/ms-playwright" "$PYTHON" -m playwright install chromium
-sudo -u zhiyan env UV_CACHE_DIR="$ROOT/state/uv-cache" "$ROOT/.venv/bin/uv" run --no-project \
-  --with 'httpx[socks]>=0.28,<1' --with 'jsonschema>=4.23,<5' --with 'langgraph>=0.6,<2' \
-  --with 'pydantic>=2.10,<3' --with 'pypdf>=5.7,<7' --with 'pymupdf>=1.26,<2' \
-  --no-managed-python --python /usr/bin/python3.12 python -c 'import httpx,jsonschema,langgraph,pydantic,pypdf,pymupdf; print("论文精读依赖已就绪")'
+# Validate the exact interpreter and imports used by text-reading tasks.
+sudo -u zhiyan "$PYTHON" "$ROOT/backend/app/agents/paper_reading/runtime/scripts/run_real_pdf_agent.py" --help >/dev/null
 
 # Formula recognition keeps its own NumPy/Transformers versions.
 FORMULA="$ROOT/backend/app/tools/formula_recognition/runtime"

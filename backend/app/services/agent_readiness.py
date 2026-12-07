@@ -70,7 +70,11 @@ def _calculate_readiness(
     missing = [path for path in required_paths.get(code, []) if not path.exists()]
     if missing:
         return _result("UNAVAILABLE", "运行时文件不完整")
-    if code == "paper_reading" and shutil.which(str(app.config["PAPER_READING_UV_EXECUTABLE"])) is None:
+    if (
+        code == "paper_reading"
+        and app.config.get("PAPER_READING_ENABLE_DOCLING")
+        and shutil.which(str(app.config["PAPER_READING_UV_EXECUTABLE"])) is None
+    ):
         return _result("UNAVAILABLE", "缺少论文精读运行器 uv")
 
     timeout = float(app.config["AGENT_READINESS_CONNECT_TIMEOUT_SECONDS"])

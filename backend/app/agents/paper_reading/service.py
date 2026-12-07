@@ -245,9 +245,13 @@ class PaperReadingService(BuiltinAgentTaskService):
         project = root / "agent-core"
         version_file = root / "VERSION"
         contract_schema = root / "shared" / "contracts" / "schemas" / "reading_result.schema.json"
-        uv_executable = _resolve_uv_executable(self.app.config["PAPER_READING_UV_EXECUTABLE"])
+        enable_docling = bool(self.app.config.get("PAPER_READING_ENABLE_DOCLING", False))
+        uv_executable = (
+            _resolve_uv_executable(self.app.config["PAPER_READING_UV_EXECUTABLE"])
+            if enable_docling else None
+        )
         if (
-            uv_executable is None
+            (enable_docling and uv_executable is None)
             or not script.is_file()
             or not project.is_dir()
             or not version_file.is_file()
@@ -256,14 +260,12 @@ class PaperReadingService(BuiltinAgentTaskService):
         ):
             raise RuntimeError("论文精读 Agent 0.6.4 系统内运行时不完整")
 
-        runtime = model_runtime or get_system_model_runtime(task.user_id if hasattr(task, "user_id") else UUID(int=0))
+        runtime = model_runtime or get_system_model_runtime()
         credential_env = "ZHIYAN_PAPER_READING_API_KEY"
-        uv_cache_dir = _writable_uv_cache_dir(self.app.config["PAPER_READING_UV_CACHE_DIR"])
         env = os.environ.copy()
         env.update(
             {
                 "PYTHONIOENCODING": "utf-8",
-                "UV_CACHE_DIR": str(uv_cache_dir),
                 credential_env: str(runtime["api_key"]),
                 "PAPER_READING_ENABLE_THINKING": "false",
                 "PAPER_READING_VISION_ENABLE_THINKING": "false",
@@ -272,26 +274,16 @@ class PaperReadingService(BuiltinAgentTaskService):
                 "HF_HUB_DISABLE_XET": "1",
             }
         )
-        enable_docling = bool(self.app.config.get("PAPER_READING_ENABLE_DOCLING", False))
-        command = [uv_executable, "run"]
+        # Text reading uses dependencies installed with the main service.
+        # Resolving an ephemeral uv environment here can block on PyPI before
+        # PDF parsing starts, even when yesterday's environment was cached.
+        command = [os.sys.executable]
         if enable_docling:
-            command.extend(["--project", str(project), "--frozen"])
-        else:
-            # The bundled project requires Docling unconditionally. Resolving it
-            # for a text-only task downloads PyTorch and CUDA before parsing starts.
-            command.append("--no-project")
-            for dependency in (
-                "httpx[socks]>=0.28,<1", "jsonschema>=4.23,<5",
-                "langgraph>=0.6,<2", "pydantic>=2.10,<3",
-                "pypdf>=5.7,<7", "pymupdf>=1.26,<2",
-            ):
-                command.extend(["--with", dependency])
+            env["UV_CACHE_DIR"] = str(_writable_uv_cache_dir(self.app.config["PAPER_READING_UV_CACHE_DIR"]))
+            command = [uv_executable, "run", "--project", str(project), "--frozen",
+                       "--no-managed-python", "--python", os.path.realpath(os.sys.executable), "python"]
         command.extend(
             [
-                "--no-managed-python",
-                "--python",
-                os.path.realpath(os.sys.executable),
-                "python",
                 str(script),
                 *source_args,
                 "--goal",

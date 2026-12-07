@@ -78,6 +78,7 @@ class ConfigurationTest(unittest.TestCase):
                 "SECRET_KEY": "existing-session-secret",
                 "DATABASE_URL": "postgresql+psycopg://old:db-secret@oldhost:5432/old",
                 "KB_DATA_DIR": "/old/storage",
+                "CHAT_ATTACHMENT_DIR": "/old/chat-attachments",
             }
             values, bootstrap = configure.collect_config(
                 root, existing,
@@ -91,6 +92,7 @@ class ConfigurationTest(unittest.TestCase):
             self.assertEqual(bootstrap["postgres_password"], "db-secret")
             self.assertNotIn("admin_password", bootstrap)
             self.assertEqual(values["KB_DATA_DIR"], str(root / "state/knowledge-base"))
+            self.assertEqual(values["CHAT_ATTACHMENT_DIR"], str(root / "backend/uploads/chat-attachments"))
 
     def test_restart_uses_saved_configuration_without_a_terminal(self):
         with tempfile.TemporaryDirectory() as directory:

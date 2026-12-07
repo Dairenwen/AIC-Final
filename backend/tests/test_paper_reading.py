@@ -1,5 +1,6 @@
 from io import BytesIO
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -158,10 +159,10 @@ def test_paper_reading_command_uses_lightweight_text_environment(monkeypatch, tm
         )
 
     command_text = " ".join(captured["command"])
-    assert "--no-project" in captured["command"]
+    assert captured["command"][0] == sys.executable
+    assert "--with" not in captured["command"]
     assert "--project" not in captured["command"]
     assert not any("docling" in part for part in captured["command"])
-    assert "--no-managed-python" in captured["command"]
     assert "personal-secret-not-in-command" not in command_text
     assert captured["env"]["ZHIYAN_PAPER_READING_API_KEY"] == "personal-secret-not-in-command"
     assert captured["env"]["PAPER_READING_ENABLE_THINKING"] == "false"
@@ -175,6 +176,15 @@ def test_paper_reading_command_uses_lightweight_text_environment(monkeypatch, tm
     assert captured["command"][captured["command"].index("--timeout-seconds") + 1] == "180"
     assert "--max-output-tokens" not in captured["command"]
     assert captured["command"][captured["command"].index("--question") + 1] == "论文如何验证主要结论？"
+
+    monkeypatch.setattr("app.agents.paper_reading.service.get_system_model_runtime", lambda: {
+        "base_url": "https://example.test/v1", "model_name": "default-model",
+        "api_key": "default-key", "timeout_seconds": 120,
+    })
+    with app.app_context():
+        PaperReadingService(app).run_core(["fixture.pdf"], "理解论文", "fast",
+                                          report_path, markdown_path, timing_path)
+    assert captured["env"]["ZHIYAN_PAPER_READING_API_KEY"] == "default-key"
 
 
 def test_task_rejects_unavailable_personal_model(monkeypatch):

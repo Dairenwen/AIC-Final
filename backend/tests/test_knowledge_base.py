@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from flask import g
 
 from app import create_app
@@ -207,8 +208,9 @@ def test_proxy_forwards_the_authenticated_main_user():
     assert response.get_json()["ok"] is True
 
 
+@pytest.mark.live_knowledge_base
 def test_embedded_runtime_reads_the_demov15_knowledge_schema():
-    app = create_app({"TESTING": True})
+    app = create_app({"TESTING": True, "KNOWLEDGE_BASE_EMBEDDED": True})
     user = SimpleNamespace(
         id="d45d13a0-80ab-4d99-ac5f-29211e34dede",
         role_code="system_admin",
@@ -223,8 +225,9 @@ def test_embedded_runtime_reads_the_demov15_knowledge_schema():
     assert payload["vector_chunks"] >= 0
 
 
+@pytest.mark.live_knowledge_base
 def test_qa_chunk_api_returns_domain_counts_and_filterable_domains():
-    app = create_app({"TESTING": True})
+    app = create_app({"TESTING": True, "KNOWLEDGE_BASE_EMBEDDED": True})
     user = SimpleNamespace(
         id="d45d13a0-80ab-4d99-ac5f-29211e34dede",
         role_code="system_admin",

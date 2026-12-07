@@ -9,7 +9,7 @@ case "$ACTION" in
   configure) exec sudo python3 "$ROOT/scripts/deploy/configure.py" --root "$ROOT" --configure ;;
   start|stop|restart|status) exec sudo systemctl "$ACTION" zhiyan.service ;;
   logs) exec sudo journalctl -u zhiyan.service -f ;;
-  doctor) exec "$ROOT/.venv/bin/python" "$ROOT/scripts/deploy/doctor.py" --root "$ROOT" ;;
+  doctor) exec sudo "$ROOT/.venv/bin/python" "$ROOT/scripts/deploy/doctor.py" --root "$ROOT" ;;
   export) shift; exec sudo "$ROOT/.venv/bin/python" "$ROOT/scripts/deploy/export_migration.py" --root "$ROOT" "$@" ;;
   *) echo '用法：./deploy.sh run|install|configure|start|stop|restart|status|logs|doctor|export'; exit 2 ;;
 esac
